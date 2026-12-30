@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"build":"vite build","dev":"vite"},"dependencies":{"@fontsource/dm-sans":"^6.0.2","lucide-react":"^1.97.0","react":"^19.3.1","react-dom":"^19.3.1","react-markdown":"^10.1.0","vite":"^8.4.6"}}

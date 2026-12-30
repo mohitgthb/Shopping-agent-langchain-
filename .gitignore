@@ -1,2 +1,32 @@
-.venv
+# Local secrets and configuration
 .env
+.env.*
+!.env.example
+!.env.*.example
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# React and Vite
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.vite/
+/frontend/coverage/
+
+# SQLite temporary files (keep the store catalog)
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Local logs and OS metadata
+*.log
+.DS_Store
+Thumbs.db
