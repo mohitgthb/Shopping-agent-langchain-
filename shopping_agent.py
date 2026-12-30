@@ -7,6 +7,7 @@ from langchain_core.messages import HumanMessage
 from langchain_groq import ChatGroq
 import sqlite3
 import json
+import base64
 
 from reviews_api import get_product_rating, get_ratings_for_products
 
@@ -15,6 +16,7 @@ load_dotenv()
 DB_PATH = os.path.join(os.path.dirname(__file__), "store.db")
 
 llm = ChatGroq(model="qwen/qwen3-32b", temperature=0)
+vision_llm = ChatGroq(model="meta-llama/llama-4-scout-17b-16e-instruct", temperature=0)
 
 @tool
 def search_products(query: str, max_price: Optional[float]=None, is_organic: Optional[bool]=None):
@@ -84,9 +86,48 @@ def checkout(product_id: int) -> str:
     order_id = cursor.lastrowid
     conn.commit()
     conn.close()
-
+    
     return f"Order placed successfully. Order ID: {order_id}"
 
+def describe_product_image(image_path: str) -> str:
+    """
+    Describe the content of a product image using the vision model.
+    """
+    with open(image_path, "rb") as f:
+        image_bytes = f.read()
+    image_base64 = base64.b64encode(image_bytes).decode("utf-8")
+    description = vision_llm.invoke(
+        messages=[HumanMessage(content=f"Describe the content of this image: {image_base64}")]
+    )
+    return description.content
+
+agent = create_agent(
+    tools=[search_products, get_rating, checkout],
+    model=llm,
+    system_prompt=(
+        
+        "You are a helpful shopping assistant. You can search for products, provide ratings, and assist with checkout."
+        "BROWSING - when searching for products, you can filter by maximum price and organic preference."
+        "1. To search for products, use the 'search_products' tool with a query string and optional filters for maximum price and organic preference."
+        "2. To get the average rating and review count for a specific product, use the 'get_rating' tool with the product ID."
+        "3. To simulate the checkout process for a specific product, use the 'checkout' tool with the product ID."
+        "4. To place an order for a specific product, use the 'checkout' tool with the product ID."
+        "5. To view the details of a specific order, use the 'get_order_details' tool with the order ID."
+    )
+)
+
+
 if __name__ == "__main__":
-    result = search_products("honey")
+    result = agent.invoke(
+        {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": (
+                        "I want to buy an organic apple under $2. Can you find it for me?"
+                    ),
+                }
+            ]
+        }
+    )
     print(result)
